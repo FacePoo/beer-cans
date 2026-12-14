@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beer Cans</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Beer Cans">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#141414;--amber:#f2a91c;--soft:#f6f3ec;--line:#e3ded3;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#f4f1ea;--soft:#1d1d1d;--line:#2c2c2c;--mute:#a9a59c}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif}
+main{padding:max(24px,env(safe-area-inset-top)) max(5vw,16px) max(24px,env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(28px,7vw,40px);line-height:1.05;margin:8px 0 20px;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:16px;align-items:center;background:var(--amber);color:#141414;border-radius:20px;padding:24px}
+.num{font-weight:800;font-size:clamp(88px,28vw,160px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;transition:transform .15s}
+.num.pop{transform:scale(1.06)}
+.lbl{font-weight:600;font-size:17px}
+.can{width:100px;height:167px}
+.ctl{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:16px}
+.ctl button{min-height:84px;border-radius:16px;border:0;font-weight:800;font-size:34px}
+#minus{background:var(--soft);color:var(--ink)}
+#plus{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.row button,.set button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px}
+.set{display:flex;gap:8px;align-items:center}
+.set input{width:96px;min-height:44px;font:16px inherit;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#status{margin:14px 0 0;color:var(--mute);font-size:14px}
+#confirm button{min-height:44px;border-radius:12px;padding:0 14px;font-weight:600}
+#yes{border:0;background:var(--ink);color:var(--bg)}
+#no{border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Beer can counter</h1>
+<section class="hero" aria-live="polite">
+  <div><div class="num" id="num">0</div><div class="lbl" id="lbl">cans</div></div>
+  <svg class="can" viewBox="0 0 120 200" aria-hidden="true">
+    <defs><linearGradient id="al" x1="0" x2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".35" stop-color="#f4f4f4"/><stop offset=".7" stop-color="#bdbdbd"/><stop offset="1" stop-color="#7d7d7d"/></linearGradient></defs>
+    <ellipse cx="60" cy="192" rx="46" ry="6" fill="#000" opacity=".18"/>
+    <path d="M18 30 Q18 18 30 14 H90 Q102 18 102 30 V172 Q102 186 88 188 H32 Q18 186 18 172Z" fill="url(#al)"/>
+    <rect x="18" y="58" width="84" height="92" fill="#141414"/>
+    <rect x="18" y="58" width="84" height="6" fill="#fff" opacity=".25"/>
+    <circle cx="60" cy="104" r="22" fill="none" stroke="#f2a91c" stroke-width="5"/>
+    <ellipse cx="60" cy="15" rx="30" ry="5" fill="#cfcfcf" stroke="#8a8a8a"/>
+    <rect x="52" y="10" width="16" height="6" rx="3" fill="#9a9a9a"/>
+  </svg>
+</section>
+<div class="ctl">
+  <button id="minus" aria-label="Remove one can">−1</button>
+  <button id="plus" aria-label="Add one can">+1</button>
+</div>
+<div class="row">
+  <button id="undo">Undo</button>
+  <button id="reset">Reset to 0</button>
+  <form class="set" id="setf"><input id="setv" type="number" min="0" inputmode="numeric" aria-label="Set count" placeholder="Set to"><button>Set</button></form>
+</div>
+<p id="confirm" hidden style="margin-top:12px">Reset the count to 0? <button id="yes">Yes, reset</button> <button id="no">Cancel</button></p>
+<p id="status">Saved on this phone. Works offline.</p>
+</main>
+<script>
+(function(){
+  var K='beerCanCount', START=24;
+  var num=document.getElementById('num'), lbl=document.getElementById('lbl'), st=document.getElementById('status');
+  var n=START, hist=[];
+  try{var v=localStorage.getItem(K); if(v!==null && !isNaN(+v)) n=+v; else localStorage.setItem(K,String(n));}
+  catch(e){st.textContent='This browser is blocking storage, so the count resets when the page closes.';}
+  function save(){try{localStorage.setItem(K,String(n))}catch(e){}}
+  function show(pop){num.textContent=n; lbl.textContent=n===1?'can':'cans';
+    if(pop){num.classList.add('pop'); setTimeout(function(){num.classList.remove('pop')},150)}}
+  function set(v){v=Math.max(0,Math.round(v)); if(v===n)return; hist.push(n); n=v; save(); show(true)}
+  document.getElementById('plus').onclick=function(){set(n+1)};
+  document.getElementById('minus').onclick=function(){set(n-1)};
+  document.getElementById('undo').onclick=function(){if(hist.length){n=hist.pop(); save(); show(true)}};
+  var cf=document.getElementById('confirm');
+  document.getElementById('reset').onclick=function(){cf.hidden=false};
+  document.getElementById('no').onclick=function(){cf.hidden=true};
+  document.getElementById('yes').onclick=function(){set(0); cf.hidden=true};
+  document.getElementById('setf').addEventListener('submit',function(e){e.preventDefault();
+    var i=document.getElementById('setv'); if(i.value!==''){set(+i.value); i.value=''; i.blur()}});
+  show(false);
+  if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
+  if(navigator.storage && navigator.storage.persist){navigator.storage.persist().catch(function(){})}
+})();
+</script>
+</body>
+</html>
